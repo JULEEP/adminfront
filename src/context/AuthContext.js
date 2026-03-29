@@ -64,7 +64,7 @@ export const AuthProvider = ({ children }) => {
   // Axios interceptor for adding token to all requests
   useEffect(() => {
     // Set up axios defaults
-    axios.defaults.baseURL = 'http://localhost:5000/api';
+    axios.defaults.baseURL = 'http://localhost:5001/api';
     
     const userInfo = localStorage.getItem('userInfo');
     if (userInfo) {
