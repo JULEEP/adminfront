@@ -25,10 +25,10 @@ const Login = () => {
          if(userInfo?.role === 'admin') {
              navigate('/admin');
          } else {
-             navigate('/dashboard');
+             navigate('/admin');
          }
       } else {
-        navigate('/dashboard');
+        navigate('/admin');
       } 
     } else {
       setError(result.message);
