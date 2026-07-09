@@ -7,7 +7,7 @@ import {
   CheckCircle, Ticket, Percent, CalendarRange, Tag, Gift, Clock, MapPinned, Briefcase,
   CreditCard as PaymentIcon, Receipt, CheckCircle2, AlertCircle, RefreshCw, Sun, Moon,
   Menu, ChevronLeft, Layers, Infinity, Calendar as CalendarIcon, Box, Mail, 
-  Crown, Sparkles, Rocket, Target, Award, CreditCard
+  Crown, Sparkles, Rocket, Target, Award, CreditCard, Handshake, Store, Star
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -59,6 +59,7 @@ const AdminDashboard = () => {
   const [orders, setOrders] = useState([]);
   const [plans, setPlans] = useState([]);
   const [planPayments, setPlanPayments] = useState([]);
+  const [partners, setPartners] = useState([]); // New state for partners
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [searchTerm, setSearchTerm] = useState('');
@@ -68,12 +69,14 @@ const AdminDashboard = () => {
   const [showCouponForm, setShowCouponForm] = useState(false);
   const [showPackageForm, setShowPackageForm] = useState(false);
   const [showPlanForm, setShowPlanForm] = useState(false);
+  const [showPartnerForm, setShowPartnerForm] = useState(false); // New state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [clientToDelete, setClientToDelete] = useState(null);
   const [productToDelete, setProductToDelete] = useState(null);
   const [couponToDelete, setCouponToDelete] = useState(null);
   const [packageToDelete, setPackageToDelete] = useState(null);
   const [planToDelete, setPlanToDelete] = useState(null);
+  const [partnerToDelete, setPartnerToDelete] = useState(null); // New state
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewingClient, setViewingClient] = useState(null);
   const [viewingProduct, setViewingProduct] = useState(null);
@@ -82,11 +85,13 @@ const AdminDashboard = () => {
   const [viewingOrder, setViewingOrder] = useState(null);
   const [viewingPlan, setViewingPlan] = useState(null);
   const [viewingPlanPayment, setViewingPlanPayment] = useState(null);
+  const [viewingPartner, setViewingPartner] = useState(null); // New state
   const [editingClient, setEditingClient] = useState(null);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingCoupon, setEditingCoupon] = useState(null);
   const [editingPackage, setEditingPackage] = useState(null);
   const [editingPlan, setEditingPlan] = useState(null);
+  const [editingPartner, setEditingPartner] = useState(null); // New state
   const [copiedClientId, setCopiedClientId] = useState(false);
   const [copiedCouponCode, setCopiedCouponCode] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
@@ -100,6 +105,29 @@ const AdminDashboard = () => {
   const [planFilterStatus, setPlanFilterStatus] = useState('all');
   const [planPaymentSearchTerm, setPlanPaymentSearchTerm] = useState('');
   const [planPaymentFilterStatus, setPlanPaymentFilterStatus] = useState('all');
+  const [partnerSearchTerm, setPartnerSearchTerm] = useState(''); // New state
+  const [partnerFilterStatus, setPartnerFilterStatus] = useState('all'); // New state
+
+  // Partner Form State
+  const [partnerData, setPartnerData] = useState({
+    name: '',
+    email: '',
+    mobile: '',
+    companyName: '',
+    website: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
+    country: 'India',
+    gstNumber: '',
+    panNumber: '',
+    status: 'active',
+    partnerType: 'reseller',
+    commissionRate: 10,
+    totalRevenue: 0,
+    joinedDate: new Date().toISOString().split('T')[0]
+  });
 
   // Client Form State
   const [clientData, setClientData] = useState({
@@ -160,6 +188,14 @@ const AdminDashboard = () => {
     enterprise: { gradient: 'from-purple-500 to-pink-500', bg: 'bg-purple-50 dark:bg-purple-900/20', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' }
   };
 
+  const partnerTypes = [
+    { value: 'reseller', label: 'Reseller', icon: '🔄' },
+    { value: 'distributor', label: 'Distributor', icon: '📦' },
+    { value: 'affiliate', label: 'Affiliate', icon: '🔗' },
+    { value: 'consultant', label: 'Consultant', icon: '💼' },
+    { value: 'strategic', label: 'Strategic Partner', icon: '🤝' }
+  ];
+
   const API_BASE_URL = 'http://62.72.29.27:5005/api';
 
   useEffect(() => {
@@ -171,8 +207,69 @@ const AdminDashboard = () => {
       fetchOrders();
       fetchPlans();
       fetchPlanPayments();
+      fetchPartners(); // New fetch
     }
   }, [user]);
+
+  // Fetch Partners
+  const fetchPartners = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API_BASE_URL}/partners/allpartners`, {
+        headers: { Authorization: `Bearer ${user.token}` }
+      });
+      setPartners(response.data.partners || []);
+    } catch (error) {
+      console.error('Error fetching partners:', error);
+      // Demo data if API fails
+      setPartners([
+        {
+          _id: '1',
+          name: 'Tech Solutions India',
+          email: 'info@techsolutions.com',
+          mobile: '+91 98765 43210',
+          companyName: 'Tech Solutions Pvt Ltd',
+          website: 'https://techsolutions.com',
+          address: '123, Tech Park',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          pincode: '400001',
+          country: 'India',
+          gstNumber: 'GSTIN123456789',
+          panNumber: 'ABCDE1234F',
+          status: 'active',
+          partnerType: 'reseller',
+          commissionRate: 15,
+          totalRevenue: 250000,
+          joinedDate: '2024-01-15',
+          createdAt: '2024-01-15T10:30:00Z'
+        },
+        {
+          _id: '2',
+          name: 'Global HR Services',
+          email: 'contact@globalhr.com',
+          mobile: '+91 87654 32109',
+          companyName: 'Global HR Services LLP',
+          website: 'https://globalhr.com',
+          address: '456, Business Hub',
+          city: 'Bangalore',
+          state: 'Karnataka',
+          pincode: '560001',
+          country: 'India',
+          gstNumber: 'GSTIN987654321',
+          panNumber: 'FGHIJ5678K',
+          status: 'active',
+          partnerType: 'distributor',
+          commissionRate: 20,
+          totalRevenue: 500000,
+          joinedDate: '2024-03-20',
+          createdAt: '2024-03-20T14:45:00Z'
+        }
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fetchClients = async () => {
     try {
@@ -327,6 +424,85 @@ const AdminDashboard = () => {
     navigate('/login');
   };
 
+  // Partner Handlers
+  const handlePartnerChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setPartnerData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+
+  const handlePartnerSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage({ type: '', text: '' });
+    
+    try {
+      if (editingPartner) {
+        await axios.put(`${API_BASE_URL}/partners/updatepartner/${editingPartner._id}`, partnerData, {
+          headers: { Authorization: `Bearer ${user.token}` }
+        });
+        setMessage({ type: 'success', text: 'Partner updated successfully!' });
+      } else {
+        await axios.post(`${API_BASE_URL}/partners/addpartner`, partnerData, {
+          headers: { Authorization: `Bearer ${user.token}` }
+        });
+        setMessage({ type: 'success', text: 'Partner added successfully!' });
+      }
+      setShowPartnerForm(false);
+      setPartnerData({
+        name: '', email: '', mobile: '', companyName: '', website: '', address: '',
+        city: '', state: '', pincode: '', country: 'India', gstNumber: '', panNumber: '',
+        status: 'active', partnerType: 'reseller', commissionRate: 10, totalRevenue: 0,
+        joinedDate: new Date().toISOString().split('T')[0]
+      });
+      setEditingPartner(null);
+      fetchPartners();
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+    } catch (error) {
+      console.error('Error saving partner:', error);
+      setMessage({ type: 'error', text: error.response?.data?.message || 'Error processing partner request' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleViewPartner = (partner) => {
+    setViewingPartner(partner);
+    setShowViewModal(true);
+  };
+
+  const handleEditPartner = (partner) => {
+    setEditingPartner(partner);
+    setPartnerData({
+      name: partner.name,
+      email: partner.email,
+      mobile: partner.mobile,
+      companyName: partner.companyName || '',
+      website: partner.website || '',
+      address: partner.address || '',
+      city: partner.city || '',
+      state: partner.state || '',
+      pincode: partner.pincode || '',
+      country: partner.country || 'India',
+      gstNumber: partner.gstNumber || '',
+      panNumber: partner.panNumber || '',
+      status: partner.status || 'active',
+      partnerType: partner.partnerType || 'reseller',
+      commissionRate: partner.commissionRate || 10,
+      totalRevenue: partner.totalRevenue || 0,
+      joinedDate: partner.joinedDate ? new Date(partner.joinedDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+    });
+    setShowPartnerForm(true);
+  };
+
+  const handleDeletePartnerClick = (partner) => {
+    setPartnerToDelete(partner);
+    setShowDeleteModal(true);
+  };
+
+  // Client Handlers (existing)
   const handleClientChange = (e) => {
     setClientData({ ...clientData, [e.target.name]: e.target.value });
   };
@@ -385,6 +561,7 @@ const AdminDashboard = () => {
     }
   };
 
+  // Product Handlers (existing)
   const handleProductChange = (e) => {
     setProductData({ ...productData, [e.target.name]: e.target.value });
   };
@@ -427,26 +604,7 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleViewProduct = (product) => {
-    setViewingProduct(product);
-    setShowViewModal(true);
-  };
-
-  const handleEditProduct = (product) => {
-    setEditingProduct(product);
-    setProductData({
-      name: product.name, code: product.code, description: product.description || '',
-      price: product.price, category: product.category, status: product.status,
-      features: product.features || [], addedBy: product.addedBy || ''
-    });
-    setShowProductForm(true);
-  };
-
-  const handleDeleteProductClick = (product) => {
-    setProductToDelete(product);
-    setShowDeleteModal(true);
-  };
-
+  // Coupon Handlers (existing)
   const handleCouponChange = (e) => {
     const { name, value } = e.target;
     setCouponData(prev => ({ ...prev, [name]: value }));
@@ -485,6 +643,7 @@ const AdminDashboard = () => {
     }
   };
 
+  // Package Handlers (existing)
   const handlePackageChange = (e) => {
     const { name, value } = e.target;
     setPackageData(prev => ({ ...prev, [name]: value }));
@@ -540,27 +699,7 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleViewPackage = (pkg) => {
-    setViewingPackage(pkg);
-    setShowViewModal(true);
-  };
-
-  const handleEditPackage = (pkg) => {
-    setEditingPackage(pkg);
-    setPackageData({
-      name: pkg.name, description: pkg.description || '', price: pkg.price,
-      duration: pkg.duration, loginCount: pkg.loginCount || 1,
-      products: pkg.products || [], features: pkg.features || [],
-      status: pkg.status, addedBy: pkg.addedBy || ''
-    });
-    setShowPackageForm(true);
-  };
-
-  const handleDeletePackageClick = (pkg) => {
-    setPackageToDelete(pkg);
-    setShowDeleteModal(true);
-  };
-
+  // Plan Handlers (existing)
   const handlePlanChange = (e) => {
     const { name, value, type, checked } = e.target;
     setPlanData(prev => ({
@@ -694,19 +833,72 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleViewProduct = (product) => {
+    setViewingProduct(product);
+    setShowViewModal(true);
+  };
+
+  const handleEditProduct = (product) => {
+    setEditingProduct(product);
+    setProductData({
+      name: product.name, code: product.code, description: product.description || '',
+      price: product.price, category: product.category, status: product.status,
+      features: product.features || [], addedBy: product.addedBy || ''
+    });
+    setShowProductForm(true);
+  };
+
+  const handleDeleteProductClick = (product) => {
+    setProductToDelete(product);
+    setShowDeleteModal(true);
+  };
+
   const handleViewOrder = (order) => {
     setViewingOrder(order);
     setShowViewModal(true);
   };
 
-  const formatDuration = (duration) => {
-    const option = durationOptions.find(d => d.value === duration);
-    return option ? option.label : duration;
+  const handleViewCoupon = (coupon) => {
+    setViewingCoupon(coupon);
+    setShowViewModal(true);
   };
 
-  const getDurationIcon = (duration) => {
-    const option = durationOptions.find(d => d.value === duration);
-    return option ? option.icon : '📅';
+  const handleEditCoupon = (coupon) => {
+    setEditingCoupon(coupon);
+    setCouponData({
+      code: coupon.code, description: coupon.description, discountType: coupon.discountType,
+      discountValue: coupon.discountValue, minPurchase: coupon.minPurchase, maxDiscount: coupon.maxDiscount,
+      startDate: coupon.startDate?.split('T')[0] || '', endDate: coupon.endDate?.split('T')[0] || '',
+      usageLimit: coupon.usageLimit, usedCount: coupon.usedCount, applicableProducts: coupon.applicableProducts || [],
+      status: coupon.status, addedBy: coupon.addedBy || ''
+    });
+    setShowCouponForm(true);
+  };
+
+  const handleDeleteCouponClick = (coupon) => {
+    setCouponToDelete(coupon);
+    setShowDeleteModal(true);
+  };
+
+  const handleViewPackage = (pkg) => {
+    setViewingPackage(pkg);
+    setShowViewModal(true);
+  };
+
+  const handleEditPackage = (pkg) => {
+    setEditingPackage(pkg);
+    setPackageData({
+      name: pkg.name, description: pkg.description || '', price: pkg.price,
+      duration: pkg.duration, loginCount: pkg.loginCount || 1,
+      products: pkg.products || [], features: pkg.features || [],
+      status: pkg.status, addedBy: pkg.addedBy || ''
+    });
+    setShowPackageForm(true);
+  };
+
+  const handleDeletePackageClick = (pkg) => {
+    setPackageToDelete(pkg);
+    setShowDeleteModal(true);
   };
 
   const handleViewClient = (client) => {
@@ -756,28 +948,6 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleViewCoupon = (coupon) => {
-    setViewingCoupon(coupon);
-    setShowViewModal(true);
-  };
-
-  const handleEditCoupon = (coupon) => {
-    setEditingCoupon(coupon);
-    setCouponData({
-      code: coupon.code, description: coupon.description, discountType: coupon.discountType,
-      discountValue: coupon.discountValue, minPurchase: coupon.minPurchase, maxDiscount: coupon.maxDiscount,
-      startDate: coupon.startDate?.split('T')[0] || '', endDate: coupon.endDate?.split('T')[0] || '',
-      usageLimit: coupon.usageLimit, usedCount: coupon.usedCount, applicableProducts: coupon.applicableProducts || [],
-      status: coupon.status, addedBy: coupon.addedBy || ''
-    });
-    setShowCouponForm(true);
-  };
-
-  const handleDeleteCouponClick = (coupon) => {
-    setCouponToDelete(coupon);
-    setShowDeleteModal(true);
-  };
-
   const copyCouponCode = (code) => {
     navigator.clipboard.writeText(code);
     setCopiedCouponCode(true);
@@ -816,10 +986,17 @@ const AdminDashboard = () => {
         });
         setMessage({ type: 'success', text: 'Plan deleted successfully!' });
         fetchPlans();
+      } else if (partnerToDelete) {
+        await axios.delete(`${API_BASE_URL}/partners/deletepartner/${partnerToDelete._id}`, {
+          headers: { Authorization: `Bearer ${user.token}` }
+        });
+        setMessage({ type: 'success', text: 'Partner deleted successfully!' });
+        fetchPartners();
       }
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error deleting item' });
+      console.error('Delete error:', error);
+      setMessage({ type: 'error', text: error.response?.data?.message || 'Error deleting item' });
     } finally {
       setShowDeleteModal(false);
       setClientToDelete(null);
@@ -827,6 +1004,7 @@ const AdminDashboard = () => {
       setCouponToDelete(null);
       setPackageToDelete(null);
       setPlanToDelete(null);
+      setPartnerToDelete(null);
     }
   };
 
@@ -842,6 +1020,17 @@ const AdminDashboard = () => {
     try { return JSON.parse(location); } catch (e) { return { address: location }; }
   };
 
+  const formatDuration = (duration) => {
+    const option = durationOptions.find(d => d.value === duration);
+    return option ? option.label : duration;
+  };
+
+  const getDurationIcon = (duration) => {
+    const option = durationOptions.find(d => d.value === duration);
+    return option ? option.icon : '📅';
+  };
+
+  // Filter functions
   const filteredClients = clients.filter(client => {
     const matchesSearch = client.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       client.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -897,6 +1086,16 @@ const AdminDashboard = () => {
     return matchesSearch && matchesStatus;
   });
 
+  // Filter partners
+  const filteredPartners = partners.filter(partner => {
+    const matchesSearch = partner.name?.toLowerCase().includes(partnerSearchTerm.toLowerCase()) ||
+      partner.email?.toLowerCase().includes(partnerSearchTerm.toLowerCase()) ||
+      partner.companyName?.toLowerCase().includes(partnerSearchTerm.toLowerCase()) ||
+      partner.mobile?.includes(partnerSearchTerm);
+    const matchesStatus = partnerFilterStatus === 'all' || partner.status === partnerFilterStatus;
+    return matchesSearch && matchesStatus;
+  });
+
   const stats = {
     totalClients: clients.length,
     activeClients: clients.filter(c => c.status === 'active').length,
@@ -912,12 +1111,15 @@ const AdminDashboard = () => {
     totalOrders: orders.length,
     completedOrders: orders.filter(o => o.paymentStatus === 'captured').length,
     totalPlanPayments: planPayments.length,
-    completedPlanPayments: planPayments.filter(p => p.paymentStatus === 'completed').length
+    completedPlanPayments: planPayments.filter(p => p.paymentStatus === 'completed').length,
+    totalPartners: partners.length, // New stat
+    activePartners: partners.filter(p => p.status === 'active').length // New stat
   };
 
   const sidebarItems = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} />, gradient: 'from-blue-500 to-cyan-500' },
     { id: 'clients', label: 'Client Management', icon: <Users size={20} />, gradient: 'from-indigo-500 to-purple-500' },
+    { id: 'partners', label: 'Partner Management', icon: <Handshake size={20} />, gradient: 'from-teal-500 to-emerald-500' },
     { id: 'packages', label: 'Packages', icon: <Layers size={20} />, gradient: 'from-emerald-500 to-teal-500' },
     { id: 'plans', label: 'Plans', icon: <Crown size={20} />, gradient: 'from-yellow-500 to-orange-500' },
     { id: 'planPayments', label: 'Plan Payments', icon: <CreditCard size={20} />, gradient: 'from-cyan-500 to-blue-500' },
@@ -1018,13 +1220,15 @@ const AdminDashboard = () => {
                 <div>
                   <h2 className={`text-xl sm:text-2xl font-bold capitalize ${darkMode ? 'text-white' : 'text-gray-800'}`}>
                     {activeTab === 'dashboard' ? 'Dashboard Overview' : activeTab === 'clients' ? 'Client Management' :
-                     activeTab === 'packages' ? 'Package Management' : activeTab === 'plans' ? 'Plan Management' :
-                     activeTab === 'planPayments' ? 'Plan Payment Records' : activeTab === 'products' ? 'Product Management' :
-                     activeTab === 'coupons' ? 'Coupon Management' : activeTab === 'orders' ? 'Order Management' : activeTab}
+                     activeTab === 'partners' ? 'Partner Management' : activeTab === 'packages' ? 'Package Management' :
+                     activeTab === 'plans' ? 'Plan Management' : activeTab === 'planPayments' ? 'Plan Payment Records' :
+                     activeTab === 'products' ? 'Product Management' : activeTab === 'coupons' ? 'Coupon Management' :
+                     activeTab === 'orders' ? 'Order Management' : activeTab}
                   </h2>
                   <p className={`text-xs sm:text-sm mt-0.5 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
                     {activeTab === 'dashboard' ? 'Monitor your platform activity' :
                      activeTab === 'clients' ? 'Manage client accounts and permissions' :
+                     activeTab === 'partners' ? 'Manage partner accounts, commissions, and partnerships' :
                      activeTab === 'packages' ? 'Create and manage subscription packages' :
                      activeTab === 'plans' ? 'Create and manage subscription plans with pricing and features' :
                      activeTab === 'planPayments' ? 'View all plan purchase payments made by clients' :
@@ -1075,9 +1279,11 @@ const AdminDashboard = () => {
                 {[
                   { label: 'Total Clients', value: stats.totalClients, icon: <Users size={24} />, color: 'blue' },
                   { label: 'Active Clients', value: stats.activeClients, icon: <UserCheck size={24} />, color: 'green' },
-                  { label: 'Total Packages', value: stats.totalPackages, icon: <Layers size={24} />, color: 'emerald' },
+                  { label: 'Total Partners', value: stats.totalPartners, icon: <Handshake size={24} />, color: 'teal' },
+                  { label: 'Active Partners', value: stats.activePartners, icon: <Store size={24} />, color: 'emerald' },
+                  { label: 'Total Packages', value: stats.totalPackages, icon: <Layers size={24} />, color: 'purple' },
                   { label: 'Total Plans', value: stats.totalPlans, icon: <Crown size={24} />, color: 'yellow' },
-                  { label: 'Total Revenue', value: `₹${stats.totalRevenue.toLocaleString()}`, icon: <DollarSign size={24} />, color: 'purple' },
+                  { label: 'Total Revenue', value: `₹${stats.totalRevenue.toLocaleString()}`, icon: <DollarSign size={24} />, color: 'indigo' },
                   { label: 'Plan Payments', value: stats.totalPlanPayments, icon: <CreditCard size={24} />, color: 'cyan' },
                 ].map((stat, idx) => (
                   <motion.div key={idx} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} whileHover={{ y: -5 }}
@@ -1127,11 +1333,11 @@ const AdminDashboard = () => {
                       <button onClick={() => { setActiveTab('clients'); setShowClientForm(true); }} className={`w-full flex items-center justify-between p-3 sm:p-4 rounded-xl transition-all duration-300 ${darkMode ? 'bg-blue-900/20 hover:bg-blue-900/30 border border-blue-500/20' : 'bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100'}`}>
                         <div className="flex items-center gap-2 sm:gap-3"><UserPlus size={16} className="sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" /><span className={`text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>Add New Client</span></div><Plus size={14} className="sm:w-4 sm:h-4 text-blue-600 dark:text-blue-400" />
                       </button>
+                      <button onClick={() => { setActiveTab('partners'); setShowPartnerForm(true); }} className={`w-full flex items-center justify-between p-3 sm:p-4 rounded-xl transition-all duration-300 ${darkMode ? 'bg-teal-900/20 hover:bg-teal-900/30 border border-teal-500/20' : 'bg-gradient-to-r from-teal-50 to-emerald-50 hover:from-teal-100 hover:to-emerald-100'}`}>
+                        <div className="flex items-center gap-2 sm:gap-3"><Handshake size={16} className="sm:w-5 sm:h-5 text-teal-600 dark:text-teal-400" /><span className={`text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>Add New Partner</span></div><Plus size={14} className="sm:w-4 sm:h-4 text-teal-600 dark:text-teal-400" />
+                      </button>
                       <button onClick={() => { setActiveTab('plans'); setShowPlanForm(true); }} className={`w-full flex items-center justify-between p-3 sm:p-4 rounded-xl transition-all duration-300 ${darkMode ? 'bg-yellow-900/20 hover:bg-yellow-900/30 border border-yellow-500/20' : 'bg-gradient-to-r from-yellow-50 to-orange-50 hover:from-yellow-100 hover:to-orange-100'}`}>
                         <div className="flex items-center gap-2 sm:gap-3"><Crown size={16} className="sm:w-5 sm:h-5 text-yellow-600 dark:text-yellow-400" /><span className={`text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>Create New Plan</span></div><Plus size={14} className="sm:w-4 sm:h-4 text-yellow-600 dark:text-yellow-400" />
-                      </button>
-                      <button onClick={() => { setActiveTab('packages'); setShowPackageForm(true); }} className={`w-full flex items-center justify-between p-3 sm:p-4 rounded-xl transition-all duration-300 ${darkMode ? 'bg-emerald-900/20 hover:bg-emerald-900/30 border border-emerald-500/20' : 'bg-gradient-to-r from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100'}`}>
-                        <div className="flex items-center gap-2 sm:gap-3"><Layers size={16} className="sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400" /><span className={`text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>Create New Package</span></div><Plus size={14} className="sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />
                       </button>
                     </div>
                   </motion.div>
@@ -1140,6 +1346,7 @@ const AdminDashboard = () => {
                     <h3 className={`text-base sm:text-lg font-semibold mb-3 sm:mb-4 ${darkMode ? 'text-white' : 'text-gray-800'}`}>Platform Stats</h3>
                     <div className="space-y-2 sm:space-y-3">
                       <div className="flex justify-between items-center"><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Total Products</span><span className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{stats.totalProducts}</span></div>
+                      <div className="flex justify-between items-center"><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Total Partners</span><span className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{stats.totalPartners}</span></div>
                       <div className="flex justify-between items-center"><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Active Packages</span><span className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{stats.activePackages}</span></div>
                       <div className="flex justify-between items-center"><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Active Plans</span><span className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{stats.activePlans}</span></div>
                       <div className="flex justify-between items-center"><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Total Orders</span><span className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{stats.totalOrders}</span></div>
@@ -1149,6 +1356,124 @@ const AdminDashboard = () => {
                 </div>
               </div>
             </>
+          )}
+
+          {/* PARTNERS TAB - NEW SECTION */}
+          {activeTab === 'partners' && (
+            <div className="space-y-4 sm:space-y-6">
+              <div className={`rounded-2xl backdrop-blur-xl ${darkMode ? 'bg-gray-800/50 border-gray-700/50' : 'bg-white/80 border-gray-200/50'} border shadow-lg p-4 sm:p-6`}>
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div>
+                    <h3 className={`text-base sm:text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Partner Management</h3>
+                    <p className={`text-xs sm:text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Manage partner accounts, commissions, and partnerships</p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                    <div className="relative flex-1 sm:flex-initial">
+                      <Search size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                      <input
+                        type="text"
+                        placeholder="Search partners..."
+                        value={partnerSearchTerm}
+                        onChange={(e) => setPartnerSearchTerm(e.target.value)}
+                        className={`w-full sm:w-64 pl-9 pr-3 sm:pr-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-teal-500 text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200 text-gray-800'}`}
+                      />
+                    </div>
+                    <select
+                      value={partnerFilterStatus}
+                      onChange={(e) => setPartnerFilterStatus(e.target.value)}
+                      className={`px-3 sm:px-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-teal-500 text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200 text-gray-800'}`}
+                    >
+                      <option value="all">All Status</option>
+                      <option value="active">Active</option>
+                      <option value="pending">Pending</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                    <button
+                      onClick={() => setShowPartnerForm(true)}
+                      className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-500/25 hover:shadow-xl transition-all text-sm sm:text-base"
+                    >
+                      <Plus size={16} /> Add Partner
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {filteredPartners.map((partner, idx) => (
+                  <motion.div
+                    key={partner._id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: idx * 0.1 }}
+                    whileHover={{ y: -5 }}
+                    className={`rounded-2xl backdrop-blur-xl ${darkMode ? 'bg-gray-800/50 border-gray-700/50' : 'bg-white/80 border-gray-200/50'} border shadow-lg overflow-hidden`}
+                  >
+                    <div className="p-4 sm:p-6">
+                      <div className="flex justify-between items-start mb-3 sm:mb-4">
+                        <div className="p-2 sm:p-3 rounded-xl bg-gradient-to-r from-teal-100 to-emerald-100 dark:from-teal-900/30 dark:to-emerald-900/30">
+                          <Handshake size={20} className="sm:w-6 sm:h-6 text-teal-600 dark:text-teal-400" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-medium ${
+                            partner.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                            partner.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' :
+                            'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                          }`}>{partner.status}</span>
+                          <span className="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full">
+                            {partnerTypes.find(t => t.value === partner.partnerType)?.icon || '🤝'} {partner.partnerType}
+                          </span>
+                        </div>
+                      </div>
+
+                      <h4 className={`text-base sm:text-lg font-semibold mb-1 ${darkMode ? 'text-white' : 'text-gray-800'}`}>{partner.name}</h4>
+                      <div className="space-y-1 text-sm mb-3">
+                        <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{partner.companyName}</p>
+                        <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{partner.email}</p>
+                        <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{partner.mobile}</p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 mb-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                        <div>
+                          <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Commission</p>
+                          <p className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{partner.commissionRate || 0}%</p>
+                        </div>
+                        <div>
+                          <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Revenue</p>
+                          <p className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>₹{(partner.totalRevenue || 0).toLocaleString()}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-between items-center pt-3 sm:pt-4 mt-2 border-t border-gray-200 dark:border-gray-700">
+                        <div className="flex gap-1 sm:gap-2">
+                          <button onClick={() => handleViewPartner(partner)} className="p-1 sm:p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all">
+                            <Eye size={14} className="sm:w-4 sm:h-4" />
+                          </button>
+                          <button onClick={() => handleEditPartner(partner)} className="p-1 sm:p-2 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-all">
+                            <Edit size={14} className="sm:w-4 sm:h-4 text-blue-600 dark:text-blue-400" />
+                          </button>
+                          <button onClick={() => handleDeletePartnerClick(partner)} className="p-1 sm:p-2 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-all">
+                            <Trash2 size={14} className="sm:w-4 sm:h-4 text-red-600 dark:text-red-400" />
+                          </button>
+                        </div>
+                        <div className="text-xs text-gray-400">
+                          Joined: {new Date(partner.joinedDate || partner.createdAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+              {filteredPartners.length === 0 && (
+                <div className={`rounded-2xl backdrop-blur-xl ${darkMode ? 'bg-gray-800/50 border-gray-700/50' : 'bg-white/80 border-gray-200/50'} border shadow-lg p-8 sm:p-12 text-center`}>
+                  <Handshake size={48} className="mx-auto mb-4 text-gray-400" />
+                  <p className={`text-base sm:text-lg ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>No partners found. Add your first partner!</p>
+                  <button onClick={() => setShowPartnerForm(true)} className="mt-4 px-4 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-lg">
+                    Add Partner
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Clients Tab */}
@@ -1238,60 +1563,61 @@ const AdminDashboard = () => {
           )}
 
         {/* Plans Tab */}
-{activeTab === 'plans' && (
-  <div className="space-y-4 sm:space-y-6">
-    <div className={`rounded-2xl backdrop-blur-xl ${darkMode ? 'bg-gray-800/50 border-gray-700/50' : 'bg-white/80 border-gray-200/50'} border shadow-lg p-4 sm:p-6`}>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div><h3 className={`text-base sm:text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Plan Management</h3><p className={`text-xs sm:text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Create and manage subscription plans with pricing and features</p></div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <div className="relative flex-1 sm:flex-initial"><Search size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" /><input type="text" placeholder="Search plans..." value={planSearchTerm} onChange={(e) => setPlanSearchTerm(e.target.value)} className={`w-full sm:w-64 pl-9 pr-3 sm:pr-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200 text-gray-800'}`} /></div>
-          <select value={planFilterStatus} onChange={(e) => setPlanFilterStatus(e.target.value)} className={`px-3 sm:px-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200 text-gray-800'}`}>
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          <button onClick={() => setShowPlanForm(true)} className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-600 to-orange-600 text-white shadow-lg shadow-yellow-500/25 hover:shadow-xl transition-all text-sm sm:text-base"><Plus size={16} /> Create Plan</button>
-        </div>
-      </div>
-    </div>
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {filteredPlans.map((plan, idx) => (
-        <motion.div key={plan._id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} whileHover={{ y: -8 }} className={`relative rounded-2xl overflow-hidden transition-all duration-300 ${plan.popular ? 'ring-2 ring-yellow-400 shadow-xl scale-105' : 'shadow-lg'} ${darkMode ? planColors[plan.planType]?.bg || 'bg-gray-800/80' : planColors[plan.planType]?.bg || 'bg-white/80'} backdrop-blur-xl border ${darkMode ? 'border-gray-700/50' : 'border-gray-200/50'}`}>
-          {plan.popular && (<div className="absolute top-0 right-0"><div className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-xs font-bold px-4 py-1 rounded-bl-2xl flex items-center gap-1"><Sparkles size={12} /> POPULAR</div></div>)}
-          <div className="p-6">
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center gap-3"><div className={`p-3 rounded-xl bg-gradient-to-r ${planColors[plan.planType]?.gradient || 'from-gray-500 to-slate-500'} text-white`}>{plan.planType === 'basic' ? <Rocket size={24} /> : plan.planType === 'pro' ? <Target size={24} /> : <Award size={24} />}</div><div><h4 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{plan.name}</h4><span className={`text-xs px-2 py-0.5 rounded-full ${planColors[plan.planType]?.badge || 'bg-gray-100 text-gray-700'}`}>{plan.planType?.toUpperCase()}</span></div></div>
-              <span className={`px-2 py-1 rounded-full text-xs font-medium ${plan.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400'}`}>{plan.status}</span>
-            </div>
-            <div className="mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
-              {plan.priceType === 'free' ? (<div className="text-center"><span className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>FREE</span><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>/mo</span></div>) : (<div className="text-center"><span className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>₹{plan.price}</span><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>/{plan.priceType}</span>{plan.priceType === 'yearly' && (<div className="text-xs text-green-500 mt-1">Save 20%</div>)}</div>)}
-              <p className={`text-sm text-center mt-2 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{plan.description}</p>
-            </div>
-            <div className="space-y-3 mb-6">
-              <p className={`text-sm font-semibold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-700'}`}><CheckCircle size={16} className="text-green-500" /> All features included:</p>
-              <div className="space-y-2">
-                {plan.coreHRM && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Core HRM & Recruitment</span></div>}
-                {plan.recruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Recruitment</span></div>}
-                {plan.jobPostManagement && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Job Post Management</span></div>}
-                {plan.applicationReports && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Application Reports</span></div>}
-                {plan.unifiedDashboardAccess && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Unified Dashboard Access</span></div>}
-                {plan.endToEndRecruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>End To End Recruitment</span></div>}
-                {plan.emailSupport && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Email Support</span></div>}
-                {plan.features && plan.features.map((feature, i) => (<div key={i} className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>{feature}</span></div>))}
+        {activeTab === 'plans' && (
+          <div className="space-y-4 sm:space-y-6">
+            <div className={`rounded-2xl backdrop-blur-xl ${darkMode ? 'bg-gray-800/50 border-gray-700/50' : 'bg-white/80 border-gray-200/50'} border shadow-lg p-4 sm:p-6`}>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div><h3 className={`text-base sm:text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Plan Management</h3><p className={`text-xs sm:text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Create and manage subscription plans with pricing and features</p></div>
+                <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:flex-initial"><Search size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" /><input type="text" placeholder="Search plans..." value={planSearchTerm} onChange={(e) => setPlanSearchTerm(e.target.value)} className={`w-full sm:w-64 pl-9 pr-3 sm:pr-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200 text-gray-800'}`} /></div>
+                  <select value={planFilterStatus} onChange={(e) => setPlanFilterStatus(e.target.value)} className={`px-3 sm:px-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200 text-gray-800'}`}>
+                    <option value="all">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                  <button onClick={() => setShowPlanForm(true)} className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-600 to-orange-600 text-white shadow-lg shadow-yellow-500/25 hover:shadow-xl transition-all text-sm sm:text-base"><Plus size={16} /> Create Plan</button>
+                </div>
               </div>
             </div>
-            <div className="flex gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
-              <button onClick={() => handleViewPlan(plan)} className="flex-1 py-2 rounded-xl border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all text-sm"><Eye size={14} className="inline mr-1" /> View</button>
-              <button onClick={() => handleEditPlan(plan)} className="flex-1 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all text-sm"><Edit size={14} className="inline mr-1" /> Edit</button>
-              <button onClick={() => handleDeletePlanClick(plan)} className="flex-1 py-2 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all text-sm"><Trash2 size={14} className="inline mr-1" /> Delete</button>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredPlans.map((plan, idx) => (
+                <motion.div key={plan._id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} whileHover={{ y: -8 }} className={`relative rounded-2xl overflow-hidden transition-all duration-300 ${plan.popular ? 'ring-2 ring-yellow-400 shadow-xl scale-105' : 'shadow-lg'} ${darkMode ? planColors[plan.planType]?.bg || 'bg-gray-800/80' : planColors[plan.planType]?.bg || 'bg-white/80'} backdrop-blur-xl border ${darkMode ? 'border-gray-700/50' : 'border-gray-200/50'}`}>
+                  {plan.popular && (<div className="absolute top-0 right-0"><div className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-xs font-bold px-4 py-1 rounded-bl-2xl flex items-center gap-1"><Sparkles size={12} /> POPULAR</div></div>)}
+                  <div className="p-6">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex items-center gap-3"><div className={`p-3 rounded-xl bg-gradient-to-r ${planColors[plan.planType]?.gradient || 'from-gray-500 to-slate-500'} text-white`}>{plan.planType === 'basic' ? <Rocket size={24} /> : plan.planType === 'pro' ? <Target size={24} /> : <Award size={24} />}</div><div><h4 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{plan.name}</h4><span className={`text-xs px-2 py-0.5 rounded-full ${planColors[plan.planType]?.badge || 'bg-gray-100 text-gray-700'}`}>{plan.planType?.toUpperCase()}</span></div></div>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${plan.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400'}`}>{plan.status}</span>
+                    </div>
+                    <div className="mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+                      {plan.priceType === 'free' ? (<div className="text-center"><span className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>FREE</span><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>/mo</span></div>) : (<div className="text-center"><span className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>₹{plan.price}</span><span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>/{plan.priceType}</span>{plan.priceType === 'yearly' && (<div className="text-xs text-green-500 mt-1">Save 20%</div>)}</div>)}
+                      <p className={`text-sm text-center mt-2 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{plan.description}</p>
+                    </div>
+                    <div className="space-y-3 mb-6">
+                      <p className={`text-sm font-semibold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-700'}`}><CheckCircle size={16} className="text-green-500" /> All features included:</p>
+                      <div className="space-y-2">
+                        {plan.coreHRM && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Core HRM & Recruitment</span></div>}
+                        {plan.recruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Recruitment</span></div>}
+                        {plan.jobPostManagement && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Job Post Management</span></div>}
+                        {plan.applicationReports && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Application Reports</span></div>}
+                        {plan.unifiedDashboardAccess && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Unified Dashboard Access</span></div>}
+                        {plan.endToEndRecruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>End To End Recruitment</span></div>}
+                        {plan.emailSupport && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>Email Support</span></div>}
+                        {plan.features && plan.features.map((feature, i) => (<div key={i} className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className={darkMode ? 'text-gray-300' : 'text-gray-600'}>{feature}</span></div>))}
+                      </div>
+                    </div>
+                    <div className="flex gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <button onClick={() => handleViewPlan(plan)} className="flex-1 py-2 rounded-xl border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all text-sm"><Eye size={14} className="inline mr-1" /> View</button>
+                      <button onClick={() => handleEditPlan(plan)} className="flex-1 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all text-sm"><Edit size={14} className="inline mr-1" /> Edit</button>
+                      <button onClick={() => handleDeletePlanClick(plan)} className="flex-1 py-2 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all text-sm"><Trash2 size={14} className="inline mr-1" /> Delete</button>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
             </div>
+            {filteredPlans.length === 0 && (<div className={`rounded-2xl backdrop-blur-xl ${darkMode ? 'bg-gray-800/50 border-gray-700/50' : 'bg-white/80 border-gray-200/50'} border shadow-lg p-12 text-center`}><Crown size={48} className="mx-auto mb-4 text-gray-400" /><p className={`text-lg ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>No plans found. Create your first plan!</p><button onClick={() => setShowPlanForm(true)} className="mt-4 px-4 py-2 bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-lg">Create Plan</button></div>)}
           </div>
-        </motion.div>
-      ))}
-    </div>
-    {filteredPlans.length === 0 && (<div className={`rounded-2xl backdrop-blur-xl ${darkMode ? 'bg-gray-800/50 border-gray-700/50' : 'bg-white/80 border-gray-200/50'} border shadow-lg p-12 text-center`}><Crown size={48} className="mx-auto mb-4 text-gray-400" /><p className={`text-lg ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>No plans found. Create your first plan!</p><button onClick={() => setShowPlanForm(true)} className="mt-4 px-4 py-2 bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-lg">Create Plan</button></div>)}
-  </div>
-)}
+        )}
+
           {/* Plan Payments Tab */}
           {activeTab === 'planPayments' && (
             <div className="space-y-4 sm:space-y-6">
@@ -1458,6 +1784,202 @@ const AdminDashboard = () => {
         </main>
       </div>
 
+      {/* PARTNER FORM MODAL - NEW */}
+      {showPartnerForm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className={`rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
+            <div className={`sticky top-0 px-4 sm:px-6 py-3 sm:py-4 border-b flex justify-between items-center ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+              <h3 className={`text-lg sm:text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{editingPartner ? 'Edit Partner' : 'Add New Partner'}</h3>
+              <button onClick={() => { setShowPartnerForm(false); setEditingPartner(null); }} className={`p-2 rounded-lg ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}><X size={20} /></button>
+            </div>
+            <form onSubmit={handlePartnerSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Contact Name *</label>
+                  <input type="text" name="name" value={partnerData.name} onChange={handlePartnerChange} required className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="Full name" />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Company Name *</label>
+                  <input type="text" name="companyName" value={partnerData.companyName} onChange={handlePartnerChange} required className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="Company name" />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Email *</label>
+                  <input type="email" name="email" value={partnerData.email} onChange={handlePartnerChange} required className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="email@company.com" />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Mobile *</label>
+                  <input type="tel" name="mobile" value={partnerData.mobile} onChange={handlePartnerChange} required className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="+91 98765 43210" />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Website</label>
+                  <input type="url" name="website" value={partnerData.website} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="https://company.com" />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Partner Type</label>
+                  <select name="partnerType" value={partnerData.partnerType} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`}>
+                    {partnerTypes.map(type => (
+                      <option key={type.value} value={type.value}>{type.icon} {type.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Commission Rate (%)</label>
+                  <input type="number" name="commissionRate" value={partnerData.commissionRate} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} min="0" max="100" step="0.5" />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Joined Date</label>
+                  <input type="date" name="joinedDate" value={partnerData.joinedDate} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Status</label>
+                  <select name="status" value={partnerData.status} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`}>
+                    <option value="active">Active</option>
+                    <option value="pending">Pending</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>GST Number</label>
+                  <input type="text" name="gstNumber" value={partnerData.gstNumber} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="GSTIN123456789" />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>PAN Number</label>
+                  <input type="text" name="panNumber" value={partnerData.panNumber} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="ABCDE1234F" />
+                </div>
+              </div>
+
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+                <h4 className={`text-sm font-semibold mb-3 ${darkMode ? 'text-white' : 'text-gray-800'}`}>Address Information</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="md:col-span-2">
+                    <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Address</label>
+                    <textarea name="address" value={partnerData.address} onChange={handlePartnerChange} rows="2" className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="Street address" />
+                  </div>
+                  <div>
+                    <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>City</label>
+                    <input type="text" name="city" value={partnerData.city} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="City" />
+                  </div>
+                  <div>
+                    <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>State</label>
+                    <input type="text" name="state" value={partnerData.state} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="State" />
+                  </div>
+                  <div>
+                    <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Pincode</label>
+                    <input type="text" name="pincode" value={partnerData.pincode} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="Pincode" />
+                  </div>
+                  <div>
+                    <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Country</label>
+                    <input type="text" name="country" value={partnerData.country} onChange={handlePartnerChange} className={`w-full px-3 py-2 rounded-lg border text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-200'}`} placeholder="Country" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <button type="button" onClick={() => { setShowPartnerForm(false); setEditingPartner(null); }} className="flex-1 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm">Cancel</button>
+                <button type="submit" disabled={loading} className="flex-1 py-2 rounded-lg bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-sm font-medium">{loading ? 'Processing...' : (editingPartner ? 'Update Partner' : 'Add Partner')}</button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Partner View Modal */}
+      {showViewModal && viewingPartner && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className={`rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
+            <div className={`sticky top-0 px-4 sm:px-6 py-3 sm:py-4 border-b flex justify-between items-center ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+              <h3 className={`text-lg sm:text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Partner Details</h3>
+              <button onClick={() => { setShowViewModal(false); setViewingPartner(null); }} className={`p-2 rounded-lg ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}><X size={20} /></button>
+            </div>
+            <div className="p-4 sm:p-6 space-y-4">
+              <div className="flex items-start gap-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 flex items-center justify-center shadow-lg">
+                  <Handshake className="w-8 h-8 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h4 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{viewingPartner.name}</h4>
+                  <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{viewingPartner.companyName}</p>
+                  <div className="flex flex-wrap gap-3 mt-2">
+                    <span className="text-sm"><Mail size={14} className="inline mr-1" /> {viewingPartner.email}</span>
+                    <span className="text-sm"><Phone size={14} className="inline mr-1" /> {viewingPartner.mobile}</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                    viewingPartner.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                    viewingPartner.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' :
+                    'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                  }`}>{viewingPartner.status}</span>
+                  <p className="text-xs text-gray-400 mt-1">Joined: {new Date(viewingPartner.joinedDate || viewingPartner.createdAt).toLocaleDateString()}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className={`p-4 rounded-xl ${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                  <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Partner Type</p>
+                  <p className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+                    {partnerTypes.find(t => t.value === viewingPartner.partnerType)?.icon} {viewingPartner.partnerType}
+                  </p>
+                </div>
+                <div className={`p-4 rounded-xl ${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                  <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Commission Rate</p>
+                  <p className={`font-semibold text-teal-600 dark:text-teal-400`}>{viewingPartner.commissionRate || 0}%</p>
+                </div>
+                <div className={`p-4 rounded-xl ${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                  <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Revenue</p>
+                  <p className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>₹{(viewingPartner.totalRevenue || 0).toLocaleString()}</p>
+                </div>
+                <div className={`p-4 rounded-xl ${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                  <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Website</p>
+                  <p className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+                    {viewingPartner.website ? (
+                      <a href={viewingPartner.website} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
+                        {viewingPartner.website.replace(/^https?:\/\//, '')}
+                      </a>
+                    ) : 'N/A'}
+                  </p>
+                </div>
+              </div>
+
+              {viewingPartner.address && (
+                <div className={`p-4 rounded-xl ${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                  <p className={`text-sm font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>Address</p>
+                  <p className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                    {viewingPartner.address}
+                    {viewingPartner.city && `, ${viewingPartner.city}`}
+                    {viewingPartner.state && `, ${viewingPartner.state}`}
+                    {viewingPartner.pincode && ` - ${viewingPartner.pincode}`}
+                    {viewingPartner.country && `, ${viewingPartner.country}`}
+                  </p>
+                </div>
+              )}
+
+              {(viewingPartner.gstNumber || viewingPartner.panNumber) && (
+                <div className="grid grid-cols-2 gap-4">
+                  {viewingPartner.gstNumber && (
+                    <div className={`p-4 rounded-xl ${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                      <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>GST Number</p>
+                      <p className={`font-mono text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>{viewingPartner.gstNumber}</p>
+                    </div>
+                  )}
+                  {viewingPartner.panNumber && (
+                    <div className={`p-4 rounded-xl ${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'}`}>
+                      <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>PAN Number</p>
+                      <p className={`font-mono text-sm ${darkMode ? 'text-white' : 'text-gray-800'}`}>{viewingPartner.panNumber}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <button onClick={() => { setShowViewModal(false); handleEditPartner(viewingPartner); }} className="flex-1 py-2 bg-blue-600 text-white rounded-lg">Edit Partner</button>
+                <button onClick={() => { setShowViewModal(false); handleDeletePartnerClick(viewingPartner); }} className="flex-1 py-2 bg-red-600 text-white rounded-lg">Delete Partner</button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
       {/* Plan Form Modal */}
       {showPlanForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
@@ -1530,7 +2052,7 @@ const AdminDashboard = () => {
       {showCouponForm && (<div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"><motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className={`rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto ${darkMode ? 'bg-gray-800' : 'bg-white'}`}><div className="sticky top-0 px-4 py-3 border-b flex justify-between"><h3>{editingCoupon ? 'Edit Coupon' : 'Create Coupon'}</h3><button onClick={() => setShowCouponForm(false)}><X /></button></div><form onSubmit={handleCouponSubmit} className="p-6 space-y-4"><div className="grid grid-cols-2 gap-4"><div><label>Coupon Code *</label><input type="text" name="code" value={couponData.code} onChange={handleCouponChange} required className="w-full px-4 py-2 rounded-lg border" /></div><div><label>Description *</label><input type="text" name="description" value={couponData.description} onChange={handleCouponChange} required className="w-full px-4 py-2 rounded-lg border" /></div><div><label>Discount Type</label><select name="discountType" value={couponData.discountType} onChange={handleCouponChange} className="w-full px-4 py-2 rounded-lg border"><option value="percentage">Percentage</option><option value="fixed">Fixed Amount</option></select></div><div><label>{couponData.discountType === 'percentage' ? 'Discount %' : 'Discount Amount'}</label><input type="number" name="discountValue" value={couponData.discountValue} onChange={handleCouponChange} required className="w-full px-4 py-2 rounded-lg border" /></div><div><label>Min Purchase</label><input type="number" name="minPurchase" value={couponData.minPurchase} onChange={handleCouponChange} className="w-full px-4 py-2 rounded-lg border" /></div><div><label>Start Date</label><input type="date" name="startDate" value={couponData.startDate} onChange={handleCouponChange} required className="w-full px-4 py-2 rounded-lg border" /></div><div><label>End Date</label><input type="date" name="endDate" value={couponData.endDate} onChange={handleCouponChange} required className="w-full px-4 py-2 rounded-lg border" /></div><div><label>Usage Limit</label><input type="number" name="usageLimit" value={couponData.usageLimit} onChange={handleCouponChange} className="w-full px-4 py-2 rounded-lg border" /></div><div><label>Status</label><select name="status" value={couponData.status} onChange={handleCouponChange} className="w-full px-4 py-2 rounded-lg border"><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div><div className="flex gap-3"><button type="button" onClick={() => setShowCouponForm(false)} className="flex-1 py-2 border rounded">Cancel</button><button type="submit" disabled={loading} className="flex-1 py-2 bg-gradient-to-r from-pink-600 to-rose-600 text-white rounded">{loading ? 'Processing...' : (editingCoupon ? 'Update' : 'Create')}</button></div></form></motion.div></div>)}
 
       {/* View Modal - Existing items */}
-      {showViewModal && (viewingClient || viewingProduct || viewingCoupon || viewingPackage || viewingOrder) && !viewingPlan && !viewingPlanPayment && (
+      {showViewModal && (viewingClient || viewingProduct || viewingCoupon || viewingPackage || viewingOrder) && !viewingPlan && !viewingPlanPayment && !viewingPartner && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className={`rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
             <div className={`sticky top-0 px-4 sm:px-6 py-3 sm:py-4 border-b flex justify-between items-center ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
@@ -1609,7 +2131,7 @@ const AdminDashboard = () => {
       {showStatusModal && selectedClient && (<div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"><motion.div className="rounded-2xl w-full max-w-md bg-white dark:bg-gray-800"><div className="p-6"><h3 className="text-lg font-bold mb-4">Change Client Status</h3><p>Client: <strong>{selectedClient.name}</strong></p><p className="mb-4">Current Status: <span className={`px-2 py-1 rounded-full text-xs ${selectedClient.status === 'active' ? 'bg-green-100' : selectedClient.status === 'pending' ? 'bg-yellow-100' : 'bg-red-100'}`}>{selectedClient.status}</span></p><select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)} className="w-full px-4 py-2 rounded-lg border mb-4"><option value="active">Active</option><option value="pending">Pending</option><option value="inactive">Inactive</option></select><div className="flex gap-3"><button onClick={() => setShowStatusModal(false)} className="flex-1 py-2 border rounded">Cancel</button><button onClick={updateClientStatus} className="flex-1 py-2 bg-blue-600 text-white rounded">Update</button></div></div></motion.div></div>)}
 
       {/* Delete Confirmation Modal */}
-      {showDeleteModal && (<div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"><motion.div className="rounded-2xl w-full max-w-md bg-white dark:bg-gray-800"><div className="p-6 text-center"><div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4"><Trash2 className="w-6 h-6 text-red-600" /></div><h3 className="text-lg font-bold mb-2">Delete {clientToDelete ? 'Client' : productToDelete ? 'Product' : couponToDelete ? 'Coupon' : packageToDelete ? 'Package' : planToDelete ? 'Plan' : 'Payment'}</h3><p className="text-sm mb-6">Are you sure you want to delete {clientToDelete?.name || productToDelete?.name || couponToDelete?.code || packageToDelete?.name || planToDelete?.name || (viewingPlanPayment?.fullName)}?</p><div className="flex gap-3"><button onClick={() => setShowDeleteModal(false)} className="flex-1 py-2 border rounded">Cancel</button><button onClick={confirmDelete} className="flex-1 py-2 bg-red-600 text-white rounded">Delete</button></div></div></motion.div></div>)}
+      {showDeleteModal && (<div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"><motion.div className="rounded-2xl w-full max-w-md bg-white dark:bg-gray-800"><div className="p-6 text-center"><div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4"><Trash2 className="w-6 h-6 text-red-600" /></div><h3 className="text-lg font-bold mb-2">Delete {clientToDelete ? 'Client' : productToDelete ? 'Product' : couponToDelete ? 'Coupon' : packageToDelete ? 'Package' : planToDelete ? 'Plan' : partnerToDelete ? 'Partner' : 'Payment'}</h3><p className="text-sm mb-6">Are you sure you want to delete {clientToDelete?.name || productToDelete?.name || couponToDelete?.code || packageToDelete?.name || planToDelete?.name || partnerToDelete?.name || (viewingPlanPayment?.fullName)}?</p><div className="flex gap-3"><button onClick={() => setShowDeleteModal(false)} className="flex-1 py-2 border rounded">Cancel</button><button onClick={confirmDelete} className="flex-1 py-2 bg-red-600 text-white rounded">Delete</button></div></div></motion.div></div>)}
 
     </div>
   );
