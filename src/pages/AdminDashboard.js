@@ -131,12 +131,13 @@ const AdminDashboard = () => {
     products: [], features: [], status: 'active', addedBy: ''
   });
 
-  // Plan Form State
+  // Plan Form State - Updated with planFor
   const [planData, setPlanData] = useState({
     name: '',
     description: '',
     price: 0,
     priceType: 'monthly',
+    planFor: 'client',
     features: [],
     status: 'active',
     addedBy: '',
@@ -172,6 +173,11 @@ const AdminDashboard = () => {
     { value: 'Corporate Partner', label: 'Corporate Partner', icon: '🏢' },
     { value: 'Technology Partner', label: 'Technology Partner', icon: '💻' },
     { value: 'Consultant', label: 'Consultant', icon: '💼' }
+  ];
+
+  const planForOptions = [
+    { value: 'iryax', label: 'Iryax' },
+    { value: 'timelyhealth', label: 'Timelyhealth' },
   ];
 
   const API_BASE_URL = 'http://62.72.29.27:5005/api';
@@ -322,7 +328,12 @@ const AdminDashboard = () => {
       const response = await axios.get(`${API_BASE_URL}/clients/allplans`, {
         headers: { Authorization: `Bearer ${user.token}` }
       });
-      setPlans(response.data.plans || []);
+      // Ensure planFor field exists
+      const plansData = (response.data.plans || []).map(plan => ({
+        ...plan,
+        planFor: plan.planFor || 'iryax'
+      }));
+      setPlans(plansData);
     } catch (error) {
       console.error('Error fetching plans:', error);
       setPlans([
@@ -333,6 +344,7 @@ const AdminDashboard = () => {
           price: 0,
           priceType: 'free',
           planType: 'basic',
+          planFor: 'client',
           popular: false,
           buttonText: 'Get Started',
           features: ['Core HRM', 'Job Post Management', 'Application Reports', 'Email Support'],
@@ -354,6 +366,7 @@ const AdminDashboard = () => {
           price: 49,
           priceType: 'monthly',
           planType: 'pro',
+          planFor: 'client',
           popular: true,
           buttonText: 'Start Free Trial',
           features: ['Everything in Basic', 'Advanced Analytics', 'Priority Support'],
@@ -481,7 +494,7 @@ const AdminDashboard = () => {
     setShowDeleteModal(true);
   };
 
-  // Client Handlers (existing)
+  // Client Handlers
   const handleClientChange = (e) => {
     setClientData({ ...clientData, [e.target.name]: e.target.value });
   };
@@ -540,7 +553,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // Product Handlers (existing)
+  // Product Handlers
   const handleProductChange = (e) => {
     setProductData({ ...productData, [e.target.name]: e.target.value });
   };
@@ -583,7 +596,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // Coupon Handlers (existing)
+  // Coupon Handlers
   const handleCouponChange = (e) => {
     const { name, value } = e.target;
     setCouponData(prev => ({ ...prev, [name]: value }));
@@ -622,7 +635,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // Package Handlers (existing)
+  // Package Handlers
   const handlePackageChange = (e) => {
     const { name, value } = e.target;
     setPackageData(prev => ({ ...prev, [name]: value }));
@@ -678,7 +691,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // Plan Handlers (existing)
+  // Plan Handlers - Updated with planFor
   const handlePlanChange = (e) => {
     const { name, value, type, checked } = e.target;
     setPlanData(prev => ({
@@ -707,7 +720,8 @@ const AdminDashboard = () => {
       ...planData,
       addedBy: user?.name || 'Admin',
       price: planData.priceType === 'free' ? 0 : planData.price,
-      features: planData.features
+      features: planData.features,
+      planFor: planData.planFor
     };
 
     try {
@@ -717,7 +731,7 @@ const AdminDashboard = () => {
         });
         setMessage({ type: 'success', text: 'Plan updated successfully!' });
       } else {
-        await axios.post(`${API_BASE_URL}/plans/createplan`, planToSave, {
+        await axios.post(`${API_BASE_URL}/clients/createplan`, planToSave, {
           headers: { Authorization: `Bearer ${user.token}` }
         });
         setMessage({ type: 'success', text: 'Plan created successfully!' });
@@ -729,6 +743,7 @@ const AdminDashboard = () => {
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     } catch (error) {
       console.error('Error saving plan:', error);
+      // Fallback: Local update
       if (editingPlan) {
         setPlans(prev => prev.map(p => p._id === editingPlan._id ? { ...planToSave, _id: editingPlan._id } : p));
       } else {
@@ -750,6 +765,7 @@ const AdminDashboard = () => {
       description: '',
       price: 0,
       priceType: 'monthly',
+      planFor: 'client',
       features: [],
       status: 'active',
       addedBy: '',
@@ -778,6 +794,7 @@ const AdminDashboard = () => {
       description: plan.description,
       price: plan.price,
       priceType: plan.priceType || 'monthly',
+      planFor: plan.planFor || 'client',
       features: plan.features || [],
       status: plan.status,
       addedBy: plan.addedBy || '',
@@ -1061,7 +1078,6 @@ const AdminDashboard = () => {
     return matchesSearch && matchesStatus;
   });
 
-  // Filter partners
   const filteredPartners = partners.filter(partner => {
     const matchesSearch = partner.fullName?.toLowerCase().includes(partnerSearchTerm.toLowerCase()) ||
       partner.email?.toLowerCase().includes(partnerSearchTerm.toLowerCase()) ||
@@ -1564,61 +1580,76 @@ const AdminDashboard = () => {
             </div>
           )}
 
-        {/* Plans Tab */}
-        {activeTab === 'plans' && (
-          <div className="space-y-4 sm:space-y-6">
-            <div className="rounded-2xl backdrop-blur-xl bg-white/80 border border-gray-200/50 shadow-lg p-4 sm:p-6">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div><h3 className="text-base sm:text-lg font-semibold text-gray-800">Plan Management</h3><p className="text-xs sm:text-sm text-gray-600">Create and manage subscription plans with pricing and features</p></div>
-                <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                  <div className="relative flex-1 sm:flex-initial"><Search size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" /><input type="text" placeholder="Search plans..." value={planSearchTerm} onChange={(e) => setPlanSearchTerm(e.target.value)} className="w-full sm:w-64 pl-9 pr-3 sm:pr-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm bg-white border-gray-200 text-gray-800" /></div>
-                  <select value={planFilterStatus} onChange={(e) => setPlanFilterStatus(e.target.value)} className="px-3 sm:px-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm bg-white border-gray-200 text-gray-800">
-                    <option value="all">All Status</option>
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                  <button onClick={() => setShowPlanForm(true)} className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-600 to-orange-600 text-white shadow-lg shadow-yellow-500/25 hover:shadow-xl transition-all text-sm sm:text-base"><Plus size={16} /> Create Plan</button>
+          {/* Plans Tab - Updated with planFor */}
+          {activeTab === 'plans' && (
+            <div className="space-y-4 sm:space-y-6">
+              <div className="rounded-2xl backdrop-blur-xl bg-white/80 border border-gray-200/50 shadow-lg p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div><h3 className="text-base sm:text-lg font-semibold text-gray-800">Plan Management</h3><p className="text-xs sm:text-sm text-gray-600">Create and manage subscription plans with pricing and features</p></div>
+                  <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                    <div className="relative flex-1 sm:flex-initial"><Search size={16} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" /><input type="text" placeholder="Search plans..." value={planSearchTerm} onChange={(e) => setPlanSearchTerm(e.target.value)} className="w-full sm:w-64 pl-9 pr-3 sm:pr-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm bg-white border-gray-200 text-gray-800" /></div>
+                    <select value={planFilterStatus} onChange={(e) => setPlanFilterStatus(e.target.value)} className="px-3 sm:px-4 py-2 rounded-xl border transition-all duration-300 focus:ring-2 focus:ring-yellow-500 text-sm bg-white border-gray-200 text-gray-800">
+                      <option value="all">All Status</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                    <button onClick={() => setShowPlanForm(true)} className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-600 to-orange-600 text-white shadow-lg shadow-yellow-500/25 hover:shadow-xl transition-all text-sm sm:text-base"><Plus size={16} /> Create Plan</button>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredPlans.map((plan, idx) => (
-                <motion.div key={plan._id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} whileHover={{ y: -8 }} className={`relative rounded-2xl overflow-hidden transition-all duration-300 ${plan.popular ? 'ring-2 ring-yellow-400 shadow-xl scale-105' : 'shadow-lg'} ${planColors[plan.planType]?.bg || 'bg-white/80'} backdrop-blur-xl border border-gray-200/50`}>
-                  {plan.popular && (<div className="absolute top-0 right-0"><div className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-xs font-bold px-4 py-1 rounded-bl-2xl flex items-center gap-1"><Sparkles size={12} /> POPULAR</div></div>)}
-                  <div className="p-6">
-                    <div className="flex justify-between items-start mb-4">
-                      <div className="flex items-center gap-3"><div className={`p-3 rounded-xl bg-gradient-to-r ${planColors[plan.planType]?.gradient || 'from-gray-500 to-slate-500'} text-white`}>{plan.planType === 'basic' ? <Rocket size={24} /> : plan.planType === 'pro' ? <Target size={24} /> : <Award size={24} />}</div><div><h4 className="text-xl font-bold text-gray-800">{plan.name}</h4><span className={`text-xs px-2 py-0.5 rounded-full ${planColors[plan.planType]?.badge || 'bg-gray-100 text-gray-700'}`}>{plan.planType?.toUpperCase()}</span></div></div>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${plan.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{plan.status}</span>
-                    </div>
-                    <div className="mb-4 pb-4 border-b border-gray-200">
-                      {plan.priceType === 'free' ? (<div className="text-center"><span className="text-3xl font-bold text-gray-800">FREE</span><span className="text-sm text-gray-500">/mo</span></div>) : (<div className="text-center"><span className="text-3xl font-bold text-gray-800">₹{plan.price}</span><span className="text-sm text-gray-500">/{plan.priceType}</span>{plan.priceType === 'yearly' && (<div className="text-xs text-green-500 mt-1">Save 20%</div>)}</div>)}
-                      <p className="text-sm text-center mt-2 text-gray-600">{plan.description}</p>
-                    </div>
-                    <div className="space-y-3 mb-6">
-                      <p className="text-sm font-semibold flex items-center gap-2 text-gray-700"><CheckCircle size={16} className="text-green-500" /> All features included:</p>
-                      <div className="space-y-2">
-                        {plan.coreHRM && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Core HRM & Recruitment</span></div>}
-                        {plan.recruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Recruitment</span></div>}
-                        {plan.jobPostManagement && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Job Post Management</span></div>}
-                        {plan.applicationReports && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Application Reports</span></div>}
-                        {plan.unifiedDashboardAccess && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Unified Dashboard Access</span></div>}
-                        {plan.endToEndRecruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">End To End Recruitment</span></div>}
-                        {plan.emailSupport && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Email Support</span></div>}
-                        {plan.features && plan.features.map((feature, i) => (<div key={i} className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">{feature}</span></div>))}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredPlans.map((plan, idx) => (
+                  <motion.div key={plan._id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} whileHover={{ y: -8 }} className={`relative rounded-2xl overflow-hidden transition-all duration-300 ${plan.popular ? 'ring-2 ring-yellow-400 shadow-xl scale-105' : 'shadow-lg'} ${planColors[plan.planType]?.bg || 'bg-white/80'} backdrop-blur-xl border border-gray-200/50`}>
+                    {plan.popular && (<div className="absolute top-0 right-0"><div className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-xs font-bold px-4 py-1 rounded-bl-2xl flex items-center gap-1"><Sparkles size={12} /> POPULAR</div></div>)}
+                    <div className="p-6">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`p-3 rounded-xl bg-gradient-to-r ${planColors[plan.planType]?.gradient || 'from-gray-500 to-slate-500'} text-white`}>
+                            {plan.planType === 'basic' ? <Rocket size={24} /> : plan.planType === 'pro' ? <Target size={24} /> : <Award size={24} />}
+                          </div>
+                          <div>
+                            <h4 className="text-xl font-bold text-gray-800">{plan.name}</h4>
+                            <div className="flex items-center gap-1 mt-1">
+                              <span className={`text-xs px-2 py-0.5 rounded-full ${planColors[plan.planType]?.badge || 'bg-gray-100 text-gray-700'}`}>
+                                {plan.planType?.toUpperCase()}
+                              </span>
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                                {plan.planFor || 'Client'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${plan.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{plan.status}</span>
+                      </div>
+                      <div className="mb-4 pb-4 border-b border-gray-200">
+                        {plan.priceType === 'free' ? (<div className="text-center"><span className="text-3xl font-bold text-gray-800">FREE</span><span className="text-sm text-gray-500">/mo</span></div>) : (<div className="text-center"><span className="text-3xl font-bold text-gray-800">₹{plan.price}</span><span className="text-sm text-gray-500">/{plan.priceType}</span>{plan.priceType === 'yearly' && (<div className="text-xs text-green-500 mt-1">Save 20%</div>)}</div>)}
+                        <p className="text-sm text-center mt-2 text-gray-600">{plan.description}</p>
+                      </div>
+                      <div className="space-y-3 mb-6">
+                        <p className="text-sm font-semibold flex items-center gap-2 text-gray-700"><CheckCircle size={16} className="text-green-500" /> All features included:</p>
+                        <div className="space-y-2">
+                          {plan.coreHRM && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Core HRM & Recruitment</span></div>}
+                          {plan.recruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Recruitment</span></div>}
+                          {plan.jobPostManagement && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Job Post Management</span></div>}
+                          {plan.applicationReports && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Application Reports</span></div>}
+                          {plan.unifiedDashboardAccess && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Unified Dashboard Access</span></div>}
+                          {plan.endToEndRecruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">End To End Recruitment</span></div>}
+                          {plan.emailSupport && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">Email Support</span></div>}
+                          {plan.features && plan.features.map((feature, i) => (<div key={i} className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span className="text-gray-600">{feature}</span></div>))}
+                        </div>
+                      </div>
+                      <div className="flex gap-2 pt-4 border-t border-gray-200">
+                        <button onClick={() => handleViewPlan(plan)} className="flex-1 py-2 rounded-xl border border-gray-300 hover:bg-gray-100 transition-all text-sm"><Eye size={14} className="inline mr-1" /> View</button>
+                        <button onClick={() => handleEditPlan(plan)} className="flex-1 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all text-sm"><Edit size={14} className="inline mr-1" /> Edit</button>
+                        <button onClick={() => handleDeletePlanClick(plan)} className="flex-1 py-2 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all text-sm"><Trash2 size={14} className="inline mr-1" /> Delete</button>
                       </div>
                     </div>
-                    <div className="flex gap-2 pt-4 border-t border-gray-200">
-                      <button onClick={() => handleViewPlan(plan)} className="flex-1 py-2 rounded-xl border border-gray-300 hover:bg-gray-100 transition-all text-sm"><Eye size={14} className="inline mr-1" /> View</button>
-                      <button onClick={() => handleEditPlan(plan)} className="flex-1 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-all text-sm"><Edit size={14} className="inline mr-1" /> Edit</button>
-                      <button onClick={() => handleDeletePlanClick(plan)} className="flex-1 py-2 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all text-sm"><Trash2 size={14} className="inline mr-1" /> Delete</button>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                ))}
+              </div>
+              {filteredPlans.length === 0 && (<div className="rounded-2xl backdrop-blur-xl bg-white/80 border border-gray-200/50 shadow-lg p-12 text-center"><Crown size={48} className="mx-auto mb-4 text-gray-400" /><p className="text-lg text-gray-500">No plans found. Create your first plan!</p><button onClick={() => setShowPlanForm(true)} className="mt-4 px-4 py-2 bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-lg">Create Plan</button></div>)}
             </div>
-            {filteredPlans.length === 0 && (<div className="rounded-2xl backdrop-blur-xl bg-white/80 border border-gray-200/50 shadow-lg p-12 text-center"><Crown size={48} className="mx-auto mb-4 text-gray-400" /><p className="text-lg text-gray-500">No plans found. Create your first plan!</p><button onClick={() => setShowPlanForm(true)} className="mt-4 px-4 py-2 bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-lg">Create Plan</button></div>)}
-          </div>
-        )}
+          )}
 
           {/* Plan Payments Tab */}
           {activeTab === 'planPayments' && (
@@ -1918,7 +1949,7 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Plan Form Modal */}
+      {/* Plan Form Modal - Updated with planFor */}
       {showPlanForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
@@ -1927,18 +1958,113 @@ const AdminDashboard = () => {
               <button onClick={() => { setShowPlanForm(false); setEditingPlan(null); resetPlanForm(); }} className="p-2 rounded-lg hover:bg-gray-100"><X size={20} /></button>
             </div>
             <form onSubmit={handlePlanSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-6">
-              <div><h4 className="text-base font-semibold mb-3 text-gray-800">Basic Information</h4><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1 text-gray-700">Plan Name *</label><input type="text" name="name" value={planData.name} onChange={handlePlanChange} required className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="e.g., Basic Plan, Pro Plan" /></div><div><label className="block text-sm font-medium mb-1 text-gray-700">Plan Type</label><select name="planType" value={planData.planType} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200"><option value="basic">Basic</option><option value="pro">Pro</option><option value="enterprise">Enterprise</option></select></div><div className="md:col-span-2"><label className="block text-sm font-medium mb-1 text-gray-700">Description</label><textarea name="description" value={planData.description} onChange={handlePlanChange} rows="2" className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="Describe what this plan offers..." /></div></div></div>
-              <div><h4 className="text-base font-semibold mb-3 text-gray-800">Pricing</h4><div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1 text-gray-700">Price Type</label><select name="priceType" value={planData.priceType} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200"><option value="free">Free</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="lifetime">Lifetime</option></select></div>{planData.priceType !== 'free' && (<div><label className="block text-sm font-medium mb-1 text-gray-700">Price ($)</label><input type="number" name="price" value={planData.price} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="0" /></div>)}<div><label className="block text-sm font-medium mb-1 text-gray-700">Button Text</label><input type="text" name="buttonText" value={planData.buttonText} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="Get Started" /></div><div className="flex items-center mt-2"><label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="popular" checked={planData.popular} onChange={handlePlanChange} className="w-4 h-4" /><span className="text-sm text-gray-700">Mark as Popular</span></label></div></div></div>
-              <div><h4 className="text-base font-semibold mb-3 text-gray-800">Core Features</h4><div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{[{ name: 'coreHRM', label: 'Core HRM & Recruitment FREE' },{ name: 'recruitment', label: 'Recruitment' },{ name: 'jobPostManagement', label: 'Job Post Management' },{ name: 'applicationReports', label: 'Application Reports' },{ name: 'unifiedDashboardAccess', label: 'Unified Dashboard Access' },{ name: 'endToEndRecruitment', label: 'End To End Recruitment' },{ name: 'emailSupport', label: 'Email Support' }].map(feature => (<label key={feature.name} className="flex items-center gap-2 cursor-pointer"><input type="checkbox" name={feature.name} checked={planData[feature.name]} onChange={handlePlanChange} className="w-4 h-4 rounded border-gray-300" /><span className="text-sm text-gray-700">{feature.label}</span></label>))}</div></div>
-              <div><h4 className="text-base font-semibold mb-3 text-gray-800">Additional Features</h4><div className="flex flex-wrap gap-2 mb-3">{planData.features.map((feature, idx) => (<span key={idx} className="px-2 py-1 rounded-full text-xs flex items-center gap-1 bg-yellow-100 text-yellow-800">{feature}<button type="button" onClick={() => handlePlanFeatureRemove(feature)} className="hover:opacity-70"><X size={12} /></button></span>))}</div><button type="button" onClick={handlePlanFeatureAdd} className="px-3 py-1 rounded-lg border text-sm border-gray-300 hover:bg-gray-50">+ Add Custom Feature</button></div>
-              <div><label className="block text-sm font-medium mb-1 text-gray-700">Status</label><select name="status" value={planData.status} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
-              <div className="flex gap-3 pt-4 border-t border-gray-200"><button type="button" onClick={() => { setShowPlanForm(false); setEditingPlan(null); resetPlanForm(); }} className="flex-1 py-2 rounded-lg border border-gray-300 text-sm">Cancel</button><button type="submit" disabled={loading} className="flex-1 py-2 rounded-lg bg-gradient-to-r from-yellow-600 to-orange-600 text-white text-sm font-medium">{loading ? 'Processing...' : (editingPlan ? 'Update Plan' : 'Create Plan')}</button></div>
+              <div>
+                <h4 className="text-base font-semibold mb-3 text-gray-800">Basic Information</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1 text-gray-700">Plan Name *</label>
+                    <input type="text" name="name" value={planData.name} onChange={handlePlanChange} required className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="e.g., Basic Plan, Pro Plan" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1 text-gray-700">Plan Type</label>
+                    <select name="planType" value={planData.planType} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200">
+                      <option value="basic">Basic</option>
+                      <option value="pro">Pro</option>
+                      <option value="enterprise">Enterprise</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1 text-gray-700">Plan For *</label>
+                    <select name="planFor" value={planData.planFor} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200">
+                      {planForOptions.map(option => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium mb-1 text-gray-700">Description</label>
+                    <textarea name="description" value={planData.description} onChange={handlePlanChange} rows="2" className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="Describe what this plan offers..." />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h4 className="text-base font-semibold mb-3 text-gray-800">Pricing</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1 text-gray-700">Price Type</label>
+                    <select name="priceType" value={planData.priceType} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200">
+                      <option value="free">Free</option>
+                      <option value="monthly">Monthly</option>
+                      <option value="yearly">Yearly</option>
+                      <option value="lifetime">Lifetime</option>
+                    </select>
+                  </div>
+                  {planData.priceType !== 'free' && (
+                    <div>
+                      <label className="block text-sm font-medium mb-1 text-gray-700">Price (₹)</label>
+                      <input type="number" name="price" value={planData.price} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="0" />
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-sm font-medium mb-1 text-gray-700">Button Text</label>
+                    <input type="text" name="buttonText" value={planData.buttonText} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200" placeholder="Get Started" />
+                  </div>
+                  <div className="flex items-center mt-2">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" name="popular" checked={planData.popular} onChange={handlePlanChange} className="w-4 h-4" />
+                      <span className="text-sm text-gray-700">Mark as Popular</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h4 className="text-base font-semibold mb-3 text-gray-800">Core Features</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { name: 'coreHRM', label: 'Core HRM & Recruitment FREE' },
+                    { name: 'recruitment', label: 'Recruitment' },
+                    { name: 'jobPostManagement', label: 'Job Post Management' },
+                    { name: 'applicationReports', label: 'Application Reports' },
+                    { name: 'unifiedDashboardAccess', label: 'Unified Dashboard Access' },
+                    { name: 'endToEndRecruitment', label: 'End To End Recruitment' },
+                    { name: 'emailSupport', label: 'Email Support' }
+                  ].map(feature => (
+                    <label key={feature.name} className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" name={feature.name} checked={planData[feature.name]} onChange={handlePlanChange} className="w-4 h-4 rounded border-gray-300" />
+                      <span className="text-sm text-gray-700">{feature.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h4 className="text-base font-semibold mb-3 text-gray-800">Additional Features</h4>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {planData.features.map((feature, idx) => (
+                    <span key={idx} className="px-2 py-1 rounded-full text-xs flex items-center gap-1 bg-yellow-100 text-yellow-800">
+                      {feature}
+                      <button type="button" onClick={() => handlePlanFeatureRemove(feature)} className="hover:opacity-70"><X size={12} /></button>
+                    </span>
+                  ))}
+                </div>
+                <button type="button" onClick={handlePlanFeatureAdd} className="px-3 py-1 rounded-lg border text-sm border-gray-300 hover:bg-gray-50">+ Add Custom Feature</button>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1 text-gray-700">Status</label>
+                <select name="status" value={planData.status} onChange={handlePlanChange} className="w-full px-3 py-2 rounded-lg border text-sm bg-white border-gray-200">
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="flex gap-3 pt-4 border-t border-gray-200">
+                <button type="button" onClick={() => { setShowPlanForm(false); setEditingPlan(null); resetPlanForm(); }} className="flex-1 py-2 rounded-lg border border-gray-300 text-sm">Cancel</button>
+                <button type="submit" disabled={loading} className="flex-1 py-2 rounded-lg bg-gradient-to-r from-yellow-600 to-orange-600 text-white text-sm font-medium">{loading ? 'Processing...' : (editingPlan ? 'Update Plan' : 'Create Plan')}</button>
+              </div>
             </form>
           </motion.div>
         </div>
       )}
 
-      {/* Plan View Modal */}
+      {/* Plan View Modal - Updated with planFor */}
       {showViewModal && viewingPlan && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white">
@@ -1947,12 +2073,74 @@ const AdminDashboard = () => {
               <button onClick={() => { setShowViewModal(false); setViewingPlan(null); }} className="p-2 rounded-lg hover:bg-gray-100"><X size={20} /></button>
             </div>
             <div className="p-4 sm:p-6 space-y-4">
-              <div className="flex items-center gap-4 pb-4 border-b"><div className={`p-3 rounded-xl bg-gradient-to-r ${planColors[viewingPlan.planType]?.gradient || 'from-gray-500 to-slate-500'} text-white`}>{viewingPlan.planType === 'basic' ? <Rocket size={24} /> : viewingPlan.planType === 'pro' ? <Target size={24} /> : <Award size={24} />}</div><div><h4 className="text-xl font-bold text-gray-800">{viewingPlan.name}</h4><p className="text-sm text-gray-600">{viewingPlan.description}</p></div></div>
-              <div className="rounded-xl p-4 bg-gray-50"><div className="grid grid-cols-2 gap-4"><div><p className="text-sm text-gray-500">Price</p>{viewingPlan.priceType === 'free' ? (<p className="text-2xl font-bold text-gray-800">FREE</p>) : (<p className="text-2xl font-bold text-gray-800">${viewingPlan.price}/{viewingPlan.priceType}</p>)}</div><div><p className="text-sm text-gray-500">Status</p><span className={`px-2 py-1 rounded-full text-xs font-medium ${viewingPlan.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{viewingPlan.status}</span>{viewingPlan.popular && (<span className="ml-2 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800"><Sparkles size={10} className="inline mr-1" /> Popular</span>)}</div></div></div>
-              <div><h5 className="font-semibold mb-3 text-gray-800">Included Features</h5><div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{viewingPlan.coreHRM && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Core HRM & Recruitment FREE</span></div>}{viewingPlan.recruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Recruitment</span></div>}{viewingPlan.jobPostManagement && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Job Post Management</span></div>}{viewingPlan.applicationReports && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Application Reports</span></div>}{viewingPlan.unifiedDashboardAccess && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Unified Dashboard Access</span></div>}{viewingPlan.endToEndRecruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>End To End Recruitment</span></div>}{viewingPlan.emailSupport && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Email Support</span></div>}</div></div>
-              {viewingPlan.features && viewingPlan.features.length > 0 && (<div><h5 className="font-semibold mb-2 text-gray-800">Additional Features</h5><div className="flex flex-wrap gap-2">{viewingPlan.features.map((feature, idx) => (<span key={idx} className="px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">{feature}</span>))}</div></div>)}
-              <div className="pt-4 text-xs text-gray-400"><p>Created by: {viewingPlan.addedBy || 'Admin'}</p><p>Created on: {new Date(viewingPlan.createdAt).toLocaleDateString()}</p></div>
-              <div className="flex gap-3 pt-4 border-t border-gray-200"><button onClick={() => { setShowViewModal(false); handleEditPlan(viewingPlan); }} className="flex-1 py-2 bg-blue-600 text-white rounded-lg">Edit Plan</button><button onClick={() => { setShowViewModal(false); handleDeletePlanClick(viewingPlan); }} className="flex-1 py-2 bg-red-600 text-white rounded-lg">Delete Plan</button></div>
+              <div className="flex items-center gap-4 pb-4 border-b">
+                <div className={`p-3 rounded-xl bg-gradient-to-r ${planColors[viewingPlan.planType]?.gradient || 'from-gray-500 to-slate-500'} text-white`}>
+                  {viewingPlan.planType === 'basic' ? <Rocket size={24} /> : viewingPlan.planType === 'pro' ? <Target size={24} /> : <Award size={24} />}
+                </div>
+                <div>
+                  <h4 className="text-xl font-bold text-gray-800">{viewingPlan.name}</h4>
+                  <p className="text-sm text-gray-600">{viewingPlan.description}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${planColors[viewingPlan.planType]?.badge || 'bg-gray-100 text-gray-700'}`}>
+                      {viewingPlan.planType?.toUpperCase()}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                      For: {viewingPlan.planFor || 'Client'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-xl p-4 bg-gray-50">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-500">Price</p>
+                    {viewingPlan.priceType === 'free' ? (
+                      <p className="text-2xl font-bold text-gray-800">FREE</p>
+                    ) : (
+                      <p className="text-2xl font-bold text-gray-800">₹{viewingPlan.price}/{viewingPlan.priceType}</p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Status</p>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${viewingPlan.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{viewingPlan.status}</span>
+                    {viewingPlan.popular && (
+                      <span className="ml-2 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                        <Sparkles size={10} className="inline mr-1" /> Popular
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h5 className="font-semibold mb-3 text-gray-800">Included Features</h5>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {viewingPlan.coreHRM && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Core HRM & Recruitment FREE</span></div>}
+                  {viewingPlan.recruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Recruitment</span></div>}
+                  {viewingPlan.jobPostManagement && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Job Post Management</span></div>}
+                  {viewingPlan.applicationReports && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Application Reports</span></div>}
+                  {viewingPlan.unifiedDashboardAccess && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Unified Dashboard Access</span></div>}
+                  {viewingPlan.endToEndRecruitment && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>End To End Recruitment</span></div>}
+                  {viewingPlan.emailSupport && <div className="flex items-center gap-2 text-sm"><Check size={14} className="text-green-500" /><span>Email Support</span></div>}
+                </div>
+              </div>
+              {viewingPlan.features && viewingPlan.features.length > 0 && (
+                <div>
+                  <h5 className="font-semibold mb-2 text-gray-800">Additional Features</h5>
+                  <div className="flex flex-wrap gap-2">
+                    {viewingPlan.features.map((feature, idx) => (
+                      <span key={idx} className="px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">{feature}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="pt-4 text-xs text-gray-400">
+                <p>Created by: {viewingPlan.addedBy || 'Admin'}</p>
+                <p>Created on: {new Date(viewingPlan.createdAt).toLocaleDateString()}</p>
+              </div>
+              <div className="flex gap-3 pt-4 border-t border-gray-200">
+                <button onClick={() => { setShowViewModal(false); handleEditPlan(viewingPlan); }} className="flex-1 py-2 bg-blue-600 text-white rounded-lg">Edit Plan</button>
+                <button onClick={() => { setShowViewModal(false); handleDeletePlanClick(viewingPlan); }} className="flex-1 py-2 bg-red-600 text-white rounded-lg">Delete Plan</button>
+              </div>
             </div>
           </motion.div>
         </div>
